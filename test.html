@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carpool Service</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  color: #17212b;
+  padding: 20px;
+}
+h2, h3, p { margin-top: 0; }
+.shell {
+  max-width: 900px;
+  margin: 0 auto;
+}
+.page {
+  display: none;
+  background: #fff;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
+}
+.page.active { display: block; }
+.hint {
+  color: #5b6773;
+  font-size: 14px;
+}
+.actions,
+.role-actions,
+.chat-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+td {
+  padding: 8px 6px;
+  vertical-align: top;
+}
+input,
+button {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #c7d0d9;
+  font-size: 15px;
+}
+button {
+  background: #1e88e5;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+button.secondary {
+  background: #e9eef3;
+  color: #17212b;
+}
+.box {
+  border: 1px solid #ccd6e0;
+  padding: 14px;
+  margin: 10px 0;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.box:hover {
+  background: #f8fbff;
+  border-color: #1e88e5;
+}
+.status {
+  margin: 14px 0 0;
+  padding: 12px;
+  background: #eef6ff;
+  border-radius: 8px;
+}
+.chat {
+  border: 1px solid #ccd6e0;
+  border-radius: 10px;
+  height: 240px;
+  overflow: auto;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: #fafcff;
+}
+.message {
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+.driver {
+  background: #e9f2ff;
+  color: #0f4fa8;
+}
+.passenger {
+  background: #ebfff3;
+  color: #1d7a46;
+}
+.summary {
+  background: #f7f9fc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 16px;
+}
+@media (max-width: 640px) {
+  body { padding: 12px; }
+  .page { padding: 18px; }
+  td {
+    display: block;
+    width: 100%;
+    padding: 6px 0;
+  }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <h2>Carpool Website</h2>
+
+  <div class="page active" id="login">
+    <h3>Login</h3>
+    <p class="hint">Click Send OTP to receive a randomly generated demo OTP from the backend.</p>
+    <input id="loginId" placeholder="Mobile Number or Gmail">
+    <div class="actions">
+      <button type="button" onclick="sendOtp()">Send OTP</button>
+    </div>
+    <input id="otp" placeholder="Enter OTP">
+    <div class="actions">
+      <button type="button" onclick="verifyOtp()">Verify</button>
+    </div>
+  </div>
+
+  <div class="page" id="role">
+    <h3>Select Your Role</h3>
+    <p class="hint">Drivers can post rides. Passengers can search and book them.</p>
+    <div class="role-actions">
+      <button type="button" onclick="selectRole('Driver')">Driver</button>
+      <button type="button" onclick="selectRole('Passenger')">Passenger</button>
+      <button type="button" class="secondary" onclick="openMessagesAccess()">Messages</button>
+    </div>
+  </div>
+
+  <div class="page" id="messagesAccess">
+    <h3>Messages Access</h3>
+    <p class="hint">Choose account type, enter the same name used in booking, then open chat.</p>
+    <div class="role-actions">
+      <button type="button" onclick="setMessagesRole('Driver')">Driver Account</button>
+      <button type="button" onclick="setMessagesRole('Passenger')">Passenger Account</button>
+    </div>
+    <p id="messagesRoleLabel" class="hint">Selected Role: None</p>
+    <input id="messagesName" placeholder="Enter Driver/Passenger name">
+    <div class="actions">
+      <button type="button" onclick="loadMessagesFromAccess()">Open Messages</button>
+      <button type="button" class="secondary" onclick="show('role')">Back</button>
+    </div>
+  </div>
+
+  <div class="page" id="driver">
+    <h3>Driver Personal Details</h3>
+    <table>
+      <tr><td>Aadhaar</td><td><input id="daadhaar" placeholder="12-digit Aadhaar"></td></tr>
+      <tr><td>PAN</td><td><input id="dpan" placeholder="ABCDE1234F"></td></tr>
+      <tr><td>Name</td><td><input id="dname" placeholder="Driver name"></td></tr>
+      <tr><td>Mobile</td><td><input id="dmobile" placeholder="10-digit mobile number"></td></tr>
+    </table>
+    <div class="actions">
+      <button type="button" onclick="goToDriverCarDetails()">Next</button>
+      <button type="button" class="secondary" onclick="show('role')">Back</button>
+    </div>
+  </div>
+
+  <div class="page" id="driverCar">
+    <h3>Car Details</h3>
+    <table>
+      <tr><td>Vehicle Number</td><td><input id="vehicleNumber" placeholder="Vehicle number"></td></tr>
+      <tr><td>Seats Available</td><td><input id="dseats" type="number" min="1" placeholder="Available seats"></td></tr>
+      <tr><td>Price per Seat</td><td><input id="dprice" type="number" min="1" placeholder="Price per seat"></td></tr>
+    </table>
+    <div class="actions">
+      <button type="button" onclick="goToDriverTripDetails()">Next</button>
+      <button type="button" class="secondary" onclick="show('driver')">Back</button>
+    </div>
+  </div>
+
+  <div class="page" id="driverTrip">
+    <h3>Trip Details</h3>
+    <table>
+      <tr><td>From</td><td><input id="dfrom" placeholder="Pickup city"></td></tr>
+      <tr><td>To</td><td><input id="dto" placeholder="Destination city"></td></tr>
+      <tr><td>Date of Travel</td><td><input type="date" id="ddate"></td></tr>
+    </table>
+    <div class="actions">
+      <button type="button" onclick="postRide()">Post Ride</button>
+      <button type="button" onclick="openMyMessages()">My Messages</button>
+      <button type="button" class="secondary" onclick="show('driverCar')">Back</button>
+    </div>
+    <div class="status" id="driverStatus" style="display:none;"></div>
+    <div class="summary" style="margin-top:14px;">
+      <b>Incoming Ride Requests</b>
+      <p class="hint" style="margin-top:8px;">Accept or reject passenger requests from here.</p>
+      <div id="driverRequests" class="status">No pending requests.</div>
+      <div class="actions" style="margin-top:10px;">
+        <button type="button" class="secondary" onclick="refreshDriverRequests()">Refresh Requests</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="passenger">
+    <h3>Passenger Personal Details</h3>
+    <table>
+      <tr><td>Aadhaar</td><td><input id="paadhaar" placeholder="12-digit Aadhaar"></td></tr>
+      <tr><td>PAN</td><td><input id="ppan" placeholder="ABCDE1234F"></td></tr>
+      <tr><td>Name</td><td><input id="pname" placeholder="Passenger name"></td></tr>
+      <tr><td>Mobile</td><td><input id="pmobile" placeholder="10-digit mobile number"></td></tr>
+    </table>
+    <div class="actions">
+      <button type="button" onclick="goToPassengerTripDetails()">Next</button>
+      <button type="button" class="secondary" onclick="show('role')">Back</button>
+    </div>
+  </div>
+
+  <div class="page" id="passengerTrip">
+    <h3>Trip Details</h3>
+    <table>
+      <tr><td>From</td><td><input id="pfrom" placeholder="Pickup city"></td></tr>
+      <tr><td>To</td><td><input id="pto" placeholder="Destination city"></td></tr>
+      <tr><td>Date of Travel</td><td><input type="date" id="pdate"></td></tr>
+      <tr><td>Seats Required</td><td><input id="pseats" type="number" min="1" placeholder="Seats required"></td></tr>
+    </table>
+    <div class="actions">
+      <button type="button" onclick="searchRides()">Search Rides</button>
+      <button type="button" onclick="openMyMessages()">My Messages</button>
+      <button type="button" class="secondary" onclick="show('passenger')">Back</button>
+    </div>
+  </div>
+
+  <div class="page" id="myMessages">
+    <h3>My Messages</h3>
+    <p class="hint">Open any existing booking chat from your account.</p>
+    <div id="bookingList"></div>
+    <div class="actions">
+      <button type="button" onclick="openMyMessages()">Refresh</button>
+      <button type="button" class="secondary" onclick="goBackFromMessages()">Back</button>
+    </div>
+  </div>
+
+  <div class="page" id="rides">
+    <h3>Available Rides</h3>
+    <p class="hint">Select a ride to send request to the driver.</p>
+    <div id="rideList"></div>
+    <div class="actions">
+      <button type="button" class="secondary" onclick="show('passengerTrip')">Back to Search</button>
+    </div>
+  </div>
+
+  <div class="page" id="requestSent">
+    <h3>Request Sent</h3>
+    <div class="summary" id="requestStatusSummary"></div>
+    <div class="actions">
+      <button type="button" onclick="checkRequestStatus()">Refresh Status</button>
+      <button type="button" class="secondary" onclick="show('rides')">Back to Rides</button>
+    </div>
+  </div>
+
+  <div class="page" id="confirmed">
+    <h3>Your ride is confirmed</h3>
+    <div class="summary" id="confirmationSummary"></div>
+    <div class="actions">
+      <button type="button" onclick="openChat()">Open Chat</button>
+      <button type="button" onclick="completeCurrentBooking()">Mark Ride Completed</button>
+      <button type="button" class="secondary" onclick="cancelCurrentBooking()">Cancel Ride</button>
+      <button type="button" class="secondary" onclick="show('role')">Book Another Ride</button>
+    </div>
+  </div>
+
+  <div class="page" id="chat">
+    <h3>Chat</h3>
+    <div class="summary" id="chatSummary"></div>
+    <div class="chat" id="chatBox"></div>
+    <input id="msg" placeholder="Type your message">
+    <div class="chat-actions">
+      <button type="button" id="sendBtn" onclick="sendMessage()">Send</button>
+      <button type="button" onclick="completeCurrentBooking()">Mark Ride Completed</button>
+      <button type="button" class="secondary" onclick="cancelCurrentBooking()">Cancel Ride</button>
+      <button type="button" class="secondary" onclick="show('confirmed')">Back</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Set API_BASE_URL to your deployed backend URL, e.g. "https://your-domain.com"
+window.CARPOOL_CONFIG = window.CARPOOL_CONFIG || {
+  API_BASE_URL: ""
+};
+</script>
+
+<script>
+let role = "";
+let loginVerified = false;
+let lastPaymentMethod = "";
+let selectedRide = null;
+let currentRequest = null;
+let currentBooking = null;
+let currentLoginId = "";
+let availableRides = [];
+let messagesAccessRole = "";
+let messagesBackTarget = "role";
+let requestStatusPollTimer = null;
+let driverRequestsPollTimer = null;
+let chatPollTimer = null;
+let isBookingInProgress = false;
+
+function show(id) {
+  if (id !== "requestSent") {
+    stopRequestStatusPolling();
+  }
+  if (id !== "driverTrip") {
+    stopDriverRequestsPolling();
+  }
+  if (id !== "chat") {
+    stopChatPolling();
+  }
+  document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  if (id === "requestSent") {
+    startRequestStatusPolling();
+  }
+  if (id === "driverTrip") {
+    startDriverRequestsPolling();
+  }
+  if (id === "chat") {
+    startChatPolling();
+  }
+}
+
+function startRequestStatusPolling() {
+  stopRequestStatusPolling();
+  requestStatusPollTimer = setInterval(() => {
+    checkRequestStatus(true);
+  }, 3000);
+}
+
+function stopRequestStatusPolling() {
+  if (requestStatusPollTimer) {
+    clearInterval(requestStatusPollTimer);
+    requestStatusPollTimer = null;
+  }
+}
+
+function startDriverRequestsPolling() {
+  stopDriverRequestsPolling();
+  refreshDriverRequests();
+  driverRequestsPollTimer = setInterval(() => {
+    refreshDriverRequests();
+  }, 3000);
+}
+
+function stopDriverRequestsPolling() {
+  if (driverRequestsPollTimer) {
+    clearInterval(driverRequestsPollTimer);
+    driverRequestsPollTimer = null;
+  }
+}
+
+function startChatPolling() {
+  stopChatPolling();
+  refreshChatMessages(true);
+  chatPollTimer = setInterval(() => {
+    refreshChatMessages(true);
+  }, 2000);
+}
+
+function stopChatPolling() {
+  if (chatPollTimer) {
+    clearInterval(chatPollTimer);
+    chatPollTimer = null;
+  }
+}
+
+async function api(path, method = "GET", body) {
+  const configuredBase = (window.CARPOOL_CONFIG?.API_BASE_URL || "").trim();
+  const baseUrl = configuredBase || window.location.origin;
+  if (!baseUrl) {
+    throw new Error("API base URL is missing. Set window.CARPOOL_CONFIG.API_BASE_URL.");
+  }
+
+  const options = { method, headers: {} };
+  if (body) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+
+  const apiUrl = path.startsWith("http") ? path : `${baseUrl}${path}`;
+  const response = await fetch(apiUrl, options);
+  const data = await response.json();
+  if (!response.ok || !data.ok) {
+    throw new Error(data.error || "Request failed.");
+  }
+  return data;
+}
+
+async function sendOtp() {
+  const value = loginId.value.trim();
+  if (!value) {
+    alert("Enter your mobile number or Gmail first.");
+    return;
+  }
+
+  try {
+    const data = await api("/api/send-otp", "POST", { loginId: value });
+    currentLoginId = value;
+    alert("OTP sent successfully. Your OTP is: " + data.otp);
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function verifyOtp() {
+  if (!currentLoginId) {
+    alert("Send OTP first.");
+    return;
+  }
+
+  try {
+    await api("/api/verify-otp", "POST", {
+      loginId: currentLoginId,
+      otp: otp.value.trim()
+    });
+    loginVerified = true;
+    otp.value = "";
+    show("role");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function selectRole(selectedRole) {
+  if (!loginVerified) {
+    alert("Verify OTP before selecting a role.");
+    show("login");
+    return;
+  }
+  role = selectedRole;
+  show(selectedRole === "Driver" ? "driver" : "passenger");
+}
+
+function isValidMobile(value) {
+  return /^\d{10}$/.test(value);
+}
+
+function isValidAadhaar(value) {
+  return /^\d{12}$/.test(value);
+}
+
+function isValidPan(value) {
+  return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(value.toUpperCase());
+}
+
+function normalizeText(value) {
+  return value.trim().toLowerCase();
+}
+
+async function verifyIdentity(mobile, aadhaar, pan) {
+  return api("/api/verify-identity", "POST", { mobile, aadhaar, pan });
+}
+
+async function goToDriverCarDetails() {
+  const mobile = dmobile.value.trim();
+  const aadhaar = daadhaar.value.trim();
+  const pan = dpan.value.trim().toUpperCase();
+  const driver = dname.value.trim();
+
+  if (!driver) {
+    alert("Enter the driver name.");
+    return;
+  }
+  if (!isValidMobile(mobile)) {
+    alert("Enter a valid 10-digit mobile number.");
+    return;
+  }
+  if (!isValidAadhaar(aadhaar)) {
+    alert("Enter a valid 12-digit Aadhaar number.");
+    return;
+  }
+  if (!isValidPan(pan)) {
+    alert("Enter a valid PAN number.");
+    return;
+  }
+
+  try {
+    await verifyIdentity(mobile, aadhaar, pan);
+    dpan.value = pan;
+    show("driverCar");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function goToDriverTripDetails() {
+  const vehicle = vehicleNumber.value.trim();
+  const seats = Number(dseats.value);
+  const price = Number(dprice.value);
+
+  if (!vehicle) {
+    alert("Enter the vehicle number.");
+    return;
+  }
+  if (!seats || seats < 1 || !price || price < 1) {
+    alert("Seats and price must be greater than 0.");
+    return;
+  }
+
+  show("driverTrip");
+}
+
+async function goToPassengerTripDetails() {
+  const name = pname.value.trim();
+  const mobile = pmobile.value.trim();
+  const aadhaar = paadhaar.value.trim();
+  const pan = ppan.value.trim().toUpperCase();
+
+  if (!name) {
+    alert("Enter the passenger name.");
+    return;
+  }
+  if (!isValidMobile(mobile)) {
+    alert("Enter a valid 10-digit mobile number.");
+    return;
+  }
+  if (!isValidAadhaar(aadhaar)) {
+    alert("Enter a valid 12-digit Aadhaar number.");
+    return;
+  }
+  if (!isValidPan(pan)) {
+    alert("Enter a valid PAN number.");
+    return;
+  }
+
+  try {
+    await verifyIdentity(mobile, aadhaar, pan);
+    ppan.value = pan;
+    show("passengerTrip");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function postRide() {
+  const driver = dname.value.trim();
+  const from = dfrom.value.trim();
+  const to = dto.value.trim();
+  const date = ddate.value;
+  const mobile = dmobile.value.trim();
+  const aadhaar = daadhaar.value.trim();
+  const pan = dpan.value.trim().toUpperCase();
+  const seats = Number(dseats.value);
+  const price = Number(dprice.value);
+  const vehicle = vehicleNumber.value.trim();
+
+  if (!isValidMobile(mobile)) {
+    alert("Enter a valid 10-digit mobile number.");
+    return;
+  }
+  if (!isValidAadhaar(aadhaar)) {
+    alert("Enter a valid 12-digit Aadhaar number.");
+    return;
+  }
+  if (!isValidPan(pan)) {
+    alert("Enter a valid PAN number.");
+    return;
+  }
+  if (!seats || seats < 1 || !price || price < 1) {
+    alert("Seats and price must be greater than 0.");
+    return;
+  }
+  if (!driver || !from || !to || !date || !vehicle) {
+    alert("Fill all required driver fields.");
+    return;
+  }
+
+  try {
+    const data = await api("/api/rides", "POST", {
+      driver,
+      mobile,
+      aadhaar,
+      pan,
+      vehicle,
+      from,
+      to,
+      date,
+      seats,
+      price
+    });
+    driverStatus.style.display = "block";
+    driverStatus.innerHTML = "<b>Ride posted:</b> " + data.ride.driver + " | " + data.ride.from + " to " + data.ride.to + " | " + data.ride.date;
+    await refreshDriverRequests();
+    alert("Ride posted successfully.");
+    clearDriverForm();
+    show("role");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function clearDriverForm() {
+  [
+    daadhaar, dpan, dname, dmobile, vehicleNumber,
+    dfrom, dto, ddate, dseats, dprice
+  ].forEach(field => field.value = "");
+}
+
+async function searchRides() {
+  const name = pname.value.trim();
+  const mobile = pmobile.value.trim();
+  const aadhaar = paadhaar.value.trim();
+  const pan = ppan.value.trim().toUpperCase();
+  const from = pfrom.value.trim();
+  const to = pto.value.trim();
+  const date = pdate.value;
+  const seatsRequired = Number(pseats.value);
+
+  if (!isValidMobile(mobile)) {
+    alert("Enter a valid 10-digit mobile number.");
+    return;
+  }
+  if (!isValidAadhaar(aadhaar)) {
+    alert("Enter a valid 12-digit Aadhaar number.");
+    return;
+  }
+  if (!isValidPan(pan)) {
+    alert("Enter a valid PAN number.");
+    return;
+  }
+  if (!seatsRequired || seatsRequired < 1) {
+    alert("Seats required must be greater than 0.");
+    return;
+  }
+  if (!name || !from || !to || !date) {
+    alert("Fill all required passenger fields.");
+    return;
+  }
+
+  try {
+    await verifyIdentity(mobile, aadhaar, pan);
+    const data = await api("/api/rides/search", "POST", {
+      from: normalizeText(from),
+      to: normalizeText(to),
+      date,
+      seatsRequired
+    });
+
+    availableRides = data.rides;
+    if (!availableRides.length) {
+      rideList.innerHTML = '<div class="status">No rides available for this route and date.</div>';
+      show("rides");
+      return;
+    }
+
+    rideList.innerHTML = availableRides.map(ride => `
+      <div class="box" onclick="selectRide(${ride.id})">
+        <b>Driver:</b> ${ride.driver}<br>
+        <b>Route:</b> ${ride.from} to ${ride.to}<br>
+        <b>Date:</b> ${ride.date}<br>
+        <b>Seats Available:</b> ${ride.seats}<br>
+        <b>Price per Seat:</b> Rs. ${ride.price}<br>
+        <b>Vehicle:</b> ${ride.vehicle}
+      </div>
+    `).join("");
+
+    show("rides");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function selectRide(rideId) {
+  selectedRide = availableRides.find(ride => ride.id === rideId) || null;
+  if (!selectedRide) {
+    alert("Ride not found.");
+    return;
+  }
+  requestRideApproval();
+}
+
+async function requestRideApproval() {
+  if (!selectedRide) {
+    alert("Select a ride first.");
+    show("rides");
+    return;
+  }
+
+  try {
+    const data = await api("/api/ride-requests", "POST", {
+      rideId: selectedRide.id,
+      passenger: pname.value.trim(),
+      mobile: pmobile.value.trim(),
+      aadhaar: paadhaar.value.trim(),
+      pan: ppan.value.trim().toUpperCase(),
+      seatsRequested: Number(pseats.value)
+    });
+    currentRequest = data.request;
+    requestStatusSummary.innerHTML = `
+      <b>Driver:</b> ${data.request.driver}<br>
+      <b>Passenger:</b> ${data.request.passenger}<br>
+      <b>Route:</b> ${data.request.from} to ${data.request.to}<br>
+      <b>Date:</b> ${data.request.date}<br>
+      <b>Seats Requested:</b> ${data.request.seatsRequested}<br>
+      <b>Status:</b> Pending driver approval
+    `;
+    show("requestSent");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function checkRequestStatus(silent = false) {
+  if (!currentRequest) {
+    if (!silent) {
+      alert("No request found. Select a ride first.");
+    }
+    show("rides");
+    return;
+  }
+
+  try {
+    const data = await api(`/api/ride-requests?requestId=${currentRequest.id}`);
+    currentRequest = data.request;
+    const statusText = currentRequest.status.charAt(0).toUpperCase() + currentRequest.status.slice(1);
+    requestStatusSummary.innerHTML = `
+      <b>Driver:</b> ${currentRequest.driver}<br>
+      <b>Passenger:</b> ${currentRequest.passenger}<br>
+      <b>Route:</b> ${currentRequest.from} to ${currentRequest.to}<br>
+      <b>Date:</b> ${currentRequest.date}<br>
+      <b>Seats Requested:</b> ${currentRequest.seatsRequested}<br>
+      <b>Status:</b> ${statusText}
+    `;
+
+    if (currentRequest.status === "accepted") {
+      stopRequestStatusPolling();
+      await confirmBooking();
+      return;
+    }
+    if (currentRequest.status === "rejected") {
+      stopRequestStatusPolling();
+      if (!silent) {
+        alert("Driver rejected your request.");
+      }
+      show("rides");
+    }
+  } catch (error) {
+    if (!silent) {
+      alert(error.message);
+    }
+  }
+}
+
+async function refreshDriverRequests() {
+  const driverName = dname.value.trim();
+  if (!driverName) {
+    driverRequests.innerHTML = "Enter driver details to view pending requests.";
+    return;
+  }
+
+  try {
+    const data = await api(`/api/ride-requests?driver=${encodeURIComponent(driverName)}`);
+    if (!data.requests.length) {
+      driverRequests.innerHTML = "No pending requests.";
+      return;
+    }
+
+    driverRequests.innerHTML = data.requests.map(request => `
+      <div class="box">
+        <b>Passenger:</b> ${request.passenger}<br>
+        <b>Route:</b> ${request.from} to ${request.to}<br>
+        <b>Date:</b> ${request.date}<br>
+        <b>Seats Requested:</b> ${request.seatsRequested}<br>
+        <div class="actions">
+          <button type="button" onclick="respondRequest(${request.id}, 'accept')">Accept</button>
+          <button type="button" class="secondary" onclick="respondRequest(${request.id}, 'reject')">Reject</button>
+        </div>
+      </div>
+    `).join("");
+  } catch (error) {
+    driverRequests.innerHTML = "Failed to load requests: " + error.message;
+  }
+}
+
+async function respondRequest(requestId, action) {
+  try {
+    await api("/api/ride-requests/respond", "POST", { requestId, action });
+    await refreshDriverRequests();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function confirmBooking() {
+  if (isBookingInProgress) {
+    return;
+  }
+  if (!selectedRide || !currentRequest) {
+    alert("Create and get approval for a ride request first.");
+    show("requestSent");
+    return;
+  }
+
+  isBookingInProgress = true;
+  try {
+    const data = await api("/api/bookings", "POST", {
+      requestId: currentRequest.id,
+      rideId: selectedRide.id,
+      passenger: pname.value.trim(),
+      mobile: pmobile.value.trim(),
+      aadhaar: paadhaar.value.trim(),
+      pan: ppan.value.trim().toUpperCase(),
+      seatsBooked: Number(currentRequest.seatsRequested),
+      paymentMethod: "Not required"
+    });
+
+    currentBooking = data.booking;
+    selectedRide = data.ride;
+    lastPaymentMethod = "Not required";
+    confirmationSummary.innerHTML = `
+      <b>Driver:</b> ${data.booking.driver}<br>
+      <b>Passenger:</b> ${data.booking.passenger}<br>
+      <b>Route:</b> ${data.booking.route}<br>
+      <b>Date:</b> ${data.booking.date}<br>
+      <b>Seats Booked:</b> ${data.booking.seatsBooked}<br>
+      <b>Status:</b> ${data.booking.status || "confirmed"}
+    `;
+    show("confirmed");
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    isBookingInProgress = false;
+  }
+}
+
+async function openChat() {
+  if (!currentBooking) {
+    alert("No confirmed ride found.");
+    return;
+  }
+  if (role !== "Driver" && role !== "Passenger") {
+    alert("Select Driver or Passenger account first.");
+    show("role");
+    return;
+  }
+
+  try {
+    chatSummary.innerHTML = `
+      <b>${currentBooking.driver}</b> and <b>${currentBooking.passenger}</b> can chat here.<br>
+      <b>Logged in as:</b> ${role}<br>
+      <b>Ride Status:</b> ${currentBooking.status || "confirmed"}
+    `;
+    sendBtn.textContent = role === "Driver" ? "Send as Driver" : "Send as Passenger";
+    sendBtn.disabled = currentBooking.status === "cancelled";
+    msg.disabled = currentBooking.status === "cancelled";
+    show("chat");
+    await refreshChatMessages(true);
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function refreshChatMessages(silent = false) {
+  if (!currentBooking) {
+    return;
+  }
+  try {
+    const data = await api(`/api/messages?bookingId=${currentBooking.id}`);
+    renderMessages(data.messages);
+  } catch (error) {
+    if (!silent) {
+      alert(error.message);
+    }
+  }
+}
+
+function openMessagesAccess() {
+  messagesAccessRole = "";
+  messagesBackTarget = "messagesAccess";
+  messagesRoleLabel.textContent = "Selected Role: None";
+  messagesName.value = "";
+  show("messagesAccess");
+}
+
+function setMessagesRole(selectedRole) {
+  messagesAccessRole = selectedRole;
+  role = selectedRole;
+  messagesRoleLabel.textContent = `Selected Role: ${selectedRole}`;
+}
+
+async function loadMessagesFromAccess() {
+  if (messagesAccessRole !== "Driver" && messagesAccessRole !== "Passenger") {
+    alert("Select Driver Account or Passenger Account first.");
+    return;
+  }
+
+  const personName = messagesName.value.trim();
+  if (!personName) {
+    alert("Enter name to load messages.");
+    return;
+  }
+
+  try {
+    const queryKey = messagesAccessRole === "Driver" ? "driver" : "passenger";
+    const data = await api(`/api/bookings?${queryKey}=${encodeURIComponent(personName)}`);
+    messagesBackTarget = "messagesAccess";
+    if (!data.bookings.length) {
+      bookingList.innerHTML = '<div class="status">No previous chats found for this account.</div>';
+      show("myMessages");
+      return;
+    }
+
+    bookingList.innerHTML = data.bookings.map(booking => `
+      <div class="box" onclick="openChatForBooking(${booking.id})">
+        <b>Booking #:</b> ${booking.id}<br>
+        <b>Driver:</b> ${booking.driver}<br>
+        <b>Passenger:</b> ${booking.passenger}<br>
+        <b>Route:</b> ${booking.route}<br>
+        <b>Date:</b> ${booking.date}<br>
+        <b>Status:</b> ${booking.status || "confirmed"}
+      </div>
+    `).join("");
+    show("myMessages");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function openMyMessages() {
+  if (role !== "Driver" && role !== "Passenger") {
+    alert("Select Driver or Passenger account first.");
+    show("role");
+    return;
+  }
+
+  const personName = role === "Driver" ? dname.value.trim() : pname.value.trim();
+  if (!personName) {
+    alert(`Enter your ${role.toLowerCase()} name first.`);
+    show(role === "Driver" ? "driver" : "passenger");
+    return;
+  }
+
+  try {
+    const queryKey = role === "Driver" ? "driver" : "passenger";
+    const data = await api(`/api/bookings?${queryKey}=${encodeURIComponent(personName)}`);
+    messagesBackTarget = role === "Driver" ? "driverTrip" : "passengerTrip";
+    if (!data.bookings.length) {
+      bookingList.innerHTML = '<div class="status">No previous chats found for this account.</div>';
+      show("myMessages");
+      return;
+    }
+
+    bookingList.innerHTML = data.bookings.map(booking => `
+      <div class="box" onclick="openChatForBooking(${booking.id})">
+        <b>Booking #:</b> ${booking.id}<br>
+        <b>Driver:</b> ${booking.driver}<br>
+        <b>Passenger:</b> ${booking.passenger}<br>
+        <b>Route:</b> ${booking.route}<br>
+        <b>Date:</b> ${booking.date}<br>
+        <b>Status:</b> ${booking.status || "confirmed"}
+      </div>
+    `).join("");
+    show("myMessages");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function openChatForBooking(bookingId) {
+  try {
+    const data = await api(`/api/bookings?bookingId=${bookingId}`);
+    currentBooking = data.booking;
+    await openChat();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function goBackFromMessages() {
+  show(messagesBackTarget || "role");
+}
+
+function renderMessages(messages) {
+  chatBox.innerHTML = messages.map(message => {
+    const cls = message.who === "Driver" ? "driver" : "passenger";
+    return `<div class="message ${cls}"><b>${message.who}:</b> ${message.text}</div>`;
+  }).join("");
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+async function sendMessage() {
+  const text = msg.value.trim();
+  if (!text) return;
+  if (!currentBooking) {
+    alert("No chat session found.");
+    return;
+  }
+  if (currentBooking.status === "cancelled" || currentBooking.status === "completed") {
+    alert("Ride is closed. Messaging is disabled.");
+    return;
+  }
+  if (role !== "Driver" && role !== "Passenger") {
+    alert("Select Driver or Passenger account first.");
+    return;
+  }
+
+  try {
+    await api("/api/messages", "POST", {
+      bookingId: currentBooking.id,
+      who: role,
+      text
+    });
+    msg.value = "";
+    await refreshChatMessages(true);
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function completeCurrentBooking() {
+  if (!currentBooking) {
+    alert("No confirmed ride found.");
+    return;
+  }
+  if (role !== "Driver" && role !== "Passenger") {
+    alert("Select Driver or Passenger account first.");
+    return;
+  }
+
+  try {
+    const data = await api("/api/bookings/complete", "POST", {
+      bookingId: currentBooking.id,
+      who: role
+    });
+    currentBooking = data.booking;
+    confirmationSummary.innerHTML = `
+      <b>Driver:</b> ${currentBooking.driver}<br>
+      <b>Passenger:</b> ${currentBooking.passenger}<br>
+      <b>Route:</b> ${currentBooking.route}<br>
+      <b>Date:</b> ${currentBooking.date}<br>
+      <b>Seats Booked:</b> ${currentBooking.seatsBooked}<br>
+      <b>Status:</b> ${currentBooking.status} (by ${currentBooking.completedBy})
+    `;
+    alert(`Ride marked completed by ${role}.`);
+    if (document.getElementById("chat").classList.contains("active")) {
+      await openChat();
+    } else {
+      show("confirmed");
+    }
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function cancelCurrentBooking() {
+  if (!currentBooking) {
+    alert("No confirmed ride found.");
+    return;
+  }
+  if (role !== "Driver" && role !== "Passenger") {
+    alert("Select Driver or Passenger account first.");
+    return;
+  }
+
+  try {
+    const data = await api("/api/bookings/cancel", "POST", {
+      bookingId: currentBooking.id,
+      who: role
+    });
+    currentBooking = data.booking;
+    confirmationSummary.innerHTML = `
+      <b>Driver:</b> ${currentBooking.driver}<br>
+      <b>Passenger:</b> ${currentBooking.passenger}<br>
+      <b>Route:</b> ${currentBooking.route}<br>
+      <b>Date:</b> ${currentBooking.date}<br>
+      <b>Seats Booked:</b> ${currentBooking.seatsBooked}<br>
+      <b>Status:</b> ${currentBooking.status} (by ${currentBooking.cancelledBy})
+    `;
+    alert(`Ride cancelled by ${role}.`);
+    if (document.getElementById("chat").classList.contains("active")) {
+      await openChat();
+    } else {
+      show("confirmed");
+    }
+  } catch (error) {
+    alert(error.message);
+  }
+}
+</script>
+</body>
+</html>
